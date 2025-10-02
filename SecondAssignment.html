@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Photo Editor</title>
+</head>
+
+<body>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+        }
+
+        .editor-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .slide-panel {
+            width: 120px;
+            background: #222;
+            color: #230542;
+            overflow-y: auto;
+            padding: 10px 0;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .slide {
+            margin: 10px auto;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            width: 90px;
+            height: 60px;
+            transition: border 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #333;
+        }
+
+        .slide.selected {
+            border: 2px solid #4caf50;
+        }
+
+        .slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .main-editor {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            padding: 30px;
+        }
+
+        .main-photo {
+            max-width: 500px;
+            max-height: 350px;
+            border-radius: 12px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.15);
+            margin-bottom: 20px;
+            transition: filter 0.3s, transform 0.3s;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .controls label {
+            font-size: 14px;
+            margin-right: 6px;
+        }
+
+        .controls input[type="range"] {
+            width: 100px;
+        }
+
+        .upload-btn {
+            margin-top: 10px;
+            display: inline-block;
+            background: #4caf50;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            border: none;
+            /* transition: background 0.2s; */
+        }
+
+        .upload-btn:hover {
+            background: #388e3c;
+        }
+    </style>
+    <style>
+        body {
+            background-color: #120202;
+        }
+
+        /* Font Effects panel background yellow */
+        .font-effects-yellow {
+            background: #fffbe0 !important;
+        }
+    </style>
+    <script>
+        // Add yellow background to font effects panel
+        window.addEventListener('DOMContentLoaded', function () {
+            fontPanel.classList.add('font-effects-yellow');
+        });
+    </script>
+    <div
+        style="position:fixed;top: 80px;%;left:50%;transform:translate(-50%,-50%);z-index:20;background:#fffbe0;padding:18px 24px;border-radius:10px;box-shadow:0 2px 16px rgba(0,0,0,0.15);width:320px;text-align:center;">
+        <h4 style="margin-top:0;margin-bottom:12px;font-size:18px;">Add Text to Photo</h4>
+        <input type="text" id="centerTextInput" placeholder="Enter text..."
+            style="width:90%;padding:6px;font-size:16px;margin-bottom:12px;">
+        <button id="centerTextBtn"
+            style="background:#4caf50;color:#fff;border:none;padding:7px 18px;border-radius:5px;cursor:pointer;">Add</button>
+    </div>
+    <script>
+        // Add text overlay in the center when button is clicked
+        document.getElementById('centerTextBtn').onclick = function () {
+            const txt = document.getElementById('centerTextInput').value.trim();
+            if (!txt) return;
+            const span = document.createElement('div');
+            span.textContent = txt;
+            span.style.position = 'absolute';
+            span.style.left = '50%';
+            span.style.top = '50%';
+            span.style.transform = 'translate(-50%, -50%)';
+            span.style.fontFamily = 'Arial';
+            span.style.fontSize = '28px';
+            span.style.color = '#222';
+            span.style.background = 'rgba(255,255,255,0.7)';
+            span.style.padding = '4px 12px';
+            span.style.borderRadius = '7px';
+            span.style.textAlign = 'center';
+            span.style.pointerEvents = 'auto';
+            document.querySelector('.main-editor div[style*="position: absolute"]').appendChild(span);
+            document.getElementById('centerTextInput').value = '';
+        };
+    </script>
+    <div class="editor-container">
+        <div class="slide-panel" id="slidePanel">
+            <!-- Slides will be injected here -->
+
+        </div>
+        <div class="main-editor">
+            <img id="mainPhoto" class="main-photo"
+                src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=500&q=80"
+                alt="Main Photo">
+            <div class="controls">
+                <div>
+                    <label for="brightness">Brightness</label>
+                    <input type="range" id="brightness" min="50" max="150" value="100">
+                </div>
+                <div>
+                    <label for="contrast">Contrast</label>
+                    <input type="range" id="contrast" min="50" max="150" value="100">
+                </div>
+                <div>
+                    <label for="saturate">Saturation</label>
+                    <input type="range" id="saturate" min="50" max="200" value="100">
+                </div>
+                <div>
+                    <label for="rotate">Rotate</label>
+                    <input type="range" id="rotate" min="0" max="360" value="0">
+                </div>
+            </div>
+            <input type="file" id="upload" accept="image/*" style="display:none;">
+            <button class="upload-btn" onclick="document.getElementById('upload').click()">Upload Photo</button>
+        </div>
+    </div>
+
+    <script>
+        // Sample images for slides (added more images)
+        const images = [
+            "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1519985176271-adb1088fa94c?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1465101178521-c1a9136a3fdc?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1517816743773-6e0fd518b4a6?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1454023492550-5696f8ff10e1?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1465101178521-c1a9136a3fdc?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=500&q=80",
+            "https://images.unsplash.com/photo-1465101178521-c1a9136a3fdc?auto=format&fit=crop&w=500&q=80"
+        ];
+
+        // Add scroll buttons for slide panel
+        function createScrollButton(direction) {
+            const btn = document.createElement('button');
+            btn.textContent = direction === 'up' ? '▲' : '▼';
+            btn.style.width = '100%';
+            btn.style.background = '#111';
+            btn.style.color = '#fff';
+            btn.style.border = 'none';
+            btn.style.fontSize = '18px';
+            btn.style.cursor = 'pointer';
+            btn.style.padding = '6px 0';
+            btn.onmousedown = function (e) {
+                e.preventDefault();
+                let interval = setInterval(() => {
+                    slidePanel.scrollTop += direction === 'up' ? -20 : 20;
+                }, 50);
+                btn.onmouseup = btn.onmouseleave = () => clearInterval(interval);
+            };
+            return btn;
+        }
+
+        // Insert scroll buttons into slide panel
+        function renderSlidePanelScrollButtons() {
+            slidePanel.innerHTML = '';
+            const upBtn = createScrollButton('up');
+            slidePanel.appendChild(upBtn);
+            const slidesContainer = document.createElement('div');
+            slidesContainer.id = 'slidesContainer';
+            slidesContainer.style.maxHeight = 'calc(100vh - 60px)';
+            slidesContainer.style.overflowY = 'auto';
+            slidePanel.appendChild(slidesContainer);
+            const downBtn = createScrollButton('down');
+            slidePanel.appendChild(downBtn);
+        }
+
+        // Modified renderSlides to use slidesContainer
+        function renderSlides() {
+            if (!document.getElementById('slidesContainer')) {
+                renderSlidePanelScrollButtons();
+            }
+            const slidesContainer = document.getElementById('slidesContainer');
+            slidesContainer.innerHTML = '';
+            images.forEach((src, idx) => {
+                const slide = document.createElement('div');
+                slide.className = 'slide' + (idx === selectedSlide ? ' selected' : '');
+                slide.innerHTML = `<img src="${src}" alt="Slide ${idx + 1}">`;
+                slide.onclick = () => {
+                    selectedSlide = idx;
+                    mainPhoto.src = src;
+                    resetFilters();
+                    renderSlides();
+                };
+                slidesContainer.appendChild(slide);
+            });
+        }
+
+        const slidePanel = document.getElementById('slidePanel');
+        const mainPhoto = document.getElementById('mainPhoto');
+        let selectedSlide = 0;
+
+        function renderSlides() {
+            slidePanel.innerHTML = '';
+            images.forEach((src, idx) => {
+                const slide = document.createElement('div');
+                slide.className = 'slide' + (idx === selectedSlide ? ' selected' : '');
+                slide.innerHTML = `<img src="${src}" alt="Slide ${idx + 1}">`;
+                slide.onclick = () => {
+                    selectedSlide = idx;
+                    mainPhoto.src = src;
+                    resetFilters();
+                    renderSlides();
+                };
+                slidePanel.appendChild(slide);
+            });
+        }
+        // Create font effects panel
+        const fontPanel = document.createElement('div');
+        fontPanel.style.position = 'fixed';
+        fontPanel.style.top = '50%';
+        fontPanel.style.right = '30px';
+        fontPanel.style.transform = 'translateY(-50%)';
+        fontPanel.style.background = '#fff';
+        fontPanel.style.boxShadow = '0 2px 16px rgba(0,0,0,0.15)';
+        fontPanel.style.borderRadius = '10px';
+        fontPanel.style.padding = '18px 20px';
+        fontPanel.style.width = '220px';
+        fontPanel.style.zIndex = '10';
+        fontPanel.innerHTML = `
+            <h4 style="margin-top:0;margin-bottom:12px;font-size:17px;">Font Effects</h4>
+            <div style="margin-bottom:12px;">
+            <label for="fontFamily" style="font-size:14px;">Font Family</label><br>
+            <select id="fontFamily" style="width:100%;padding:4px;">
+                <option value="Arial">Arial</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Tahoma">Tahoma</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+            </select>
+            </div>
+            <div style="margin-bottom:12px;">
+            <label for="fontSize" style="font-size:14px;">Font Size</label><br>
+            <input type="number" id="fontSize" min="10" max="72" value="24" style="width:60px;padding:3px;"> px
+            </div>
+            <div>
+            <label style="font-size:14px;">Alignment</label><br>
+            <button id="alignLeft" style="margin-right:4px;">&#8676;</button>
+            <button id="alignCenter" style="margin-right:4px;">&#8596;</button>
+            <button id="alignRight">&#8677;</button>
+            </div>
+            <div style="margin-top:14px;">
+            <input type="text" id="fontText" placeholder="Type text..." style="width:100%;padding:4px;">
+            </div>
+            <div style="margin-top:10px;text-align:center;">
+            <button id="addTextBtn" style="background:#4caf50;color:#fff;border:none;padding:6px 14px;border-radius:5px;cursor:pointer;">Add Text</button>
+            </div>
+        `;
+        document.body.appendChild(fontPanel);
+        const effectsPanel = document.createElement('div');
+        effectsPanel.style.marginTop = '18px';
+        effectsPanel.innerHTML = `
+            <label style="display:block;margin-bottom:6px;font-size:14px;">
+                <input type="checkbox" id="grayscaleEffect"> Grayscale
+            </label>
+            <label style="display:block;margin-bottom:6px;font-size:14px;">
+                <input type="checkbox" id="sepiaEffect"> Sepia
+            </label>
+            <label style="display:block;font-size:14px;">
+                <input type="checkbox" id="invertEffect"> Invert
+            </label>
+        `;
+        fontPanel.appendChild(effectsPanel);
+        // Add Apply and Reset buttons below the checkboxes
+        const btnContainer = document.createElement('div');
+        btnContainer.style.marginTop = '14px';
+        btnContainer.style.textAlign = 'center';
+
+        const applyBtn = document.createElement('button');
+        applyBtn.textContent = 'Apply';
+        applyBtn.style.background = '#4caf50';
+        applyBtn.style.color = '#fff';
+        applyBtn.style.border = 'none';
+        applyBtn.style.padding = '6px 14px';
+        applyBtn.style.borderRadius = '5px';
+        applyBtn.style.cursor = 'pointer';
+        applyBtn.style.marginRight = '8px';
+
+        const resetBtn = document.createElement('button');
+        resetBtn.textContent = 'Reset';
+        resetBtn.style.background = '#f44336';
+        resetBtn.style.color = '#fff';
+        resetBtn.style.border = 'none';
+        resetBtn.style.padding = '6px 14px';
+        resetBtn.style.borderRadius = '5px';
+        resetBtn.style.cursor = 'pointer';
+
+        btnContainer.appendChild(applyBtn);
+        btnContainer.appendChild(resetBtn);
+        effectsPanel.appendChild(btnContainer);
+
+        // Apply button: just updates filters (in case user wants to confirm)
+        applyBtn.onclick = updateFiltersWithEffects;
+
+        // Reset button: uncheck all, reset filters
+        resetBtn.onclick = function () {
+            document.getElementById('grayscaleEffect').checked = false;
+            document.getElementById('sepiaEffect').checked = false;
+            document.getElementById('invertEffect').checked = false;
+            resetFilters();
+            updateFiltersWithEffects();
+        };
+        // Effect logic
+        function getExtraEffects() {
+            let effects = '';
+            if (document.getElementById('grayscaleEffect').checked) effects += ' grayscale(100%)';
+            if (document.getElementById('sepiaEffect').checked) effects += ' sepia(100%)';
+            if (document.getElementById('invertEffect').checked) effects += ' invert(100%)';
+            return effects;
+        }
+        function updateFiltersWithEffects() {
+            mainPhoto.style.filter = `
+                brightness(${brightness.value}%)
+                contrast(${contrast.value}%)
+                saturate(${saturate.value}%)
+                ${getExtraEffects()}
+            `;
+            mainPhoto.style.transform = `rotate(${rotate.value}deg)`;
+        }
+        ['grayscaleEffect', 'sepiaEffect', 'invertEffect'].forEach(id => {
+            document.getElementById(id).addEventListener('change', updateFiltersWithEffects);
+        });
+        const originalUpdateFilters = updateFilters;
+        updateFilters = updateFiltersWithEffects;
+
+        // Add a container for text overlays on the main editor
+        const textOverlay = document.createElement('div');
+        textOverlay.style.position = 'absolute';
+        textOverlay.style.left = '0';
+        textOverlay.style.top = '0';
+        textOverlay.style.width = '100%';
+        textOverlay.style.height = '100%';
+        textOverlay.style.pointerEvents = 'none';
+        textOverlay.style.zIndex = '2';
+        document.querySelector('.main-editor').style.position = 'relative';
+        document.querySelector('.main-editor').appendChild(textOverlay);
+
+        // Add text overlay logic
+        document.getElementById('addTextBtn').onclick = function () {
+            const txt = document.getElementById('fontText').value.trim();
+            if (!txt) return;
+            const span = document.createElement('div');
+            span.textContent = txt;
+            span.style.position = 'absolute';
+            span.style.left = '50%';
+            span.style.top = '80%';
+            span.style.transform = 'translate(-50%, -50%)';
+            span.style.fontFamily = document.getElementById('fontFamily').value;
+            span.style.fontSize = document.getElementById('fontSize').value + 'px';
+            span.style.color = '#222';
+            span.style.background = 'rgba(255,255,255,0.7)';
+            span.style.padding = '2px 8px';
+            span.style.borderRadius = '5px';
+            span.style.textAlign = currentAlign;
+            span.style.cursor = 'move';
+            span.style.pointerEvents = 'auto';
+            span.draggable = true;
+
+            // Drag logic
+            span.addEventListener('dragstart', function (e) {
+                e.dataTransfer.setData('text/plain', null);
+                span._dragOffsetX = e.offsetX;
+                span._dragOffsetY = e.offsetY;
+            });
+            textOverlay.addEventListener('dragover', function (e) {
+                e.preventDefault();
+            });
+            textOverlay.addEventListener('drop', function (e) {
+                e.preventDefault();
+                if (e.target === textOverlay) {
+                    span.style.left = (e.offsetX) + 'px';
+                    span.style.top = (e.offsetY) + 'px';
+                    span.style.transform = 'translate(0,0)';
+                }
+            });
+
+            textOverlay.appendChild(span);
+            document.getElementById('fontText').value = '';
+        };
+
+        // Font family and size change for last added text
+        function updateLastTextStyle() {
+            const last = textOverlay.lastElementChild;
+            if (last) {
+                last.style.fontFamily = document.getElementById('fontFamily').value;
+                last.style.fontSize = document.getElementById('fontSize').value + 'px';
+                last.style.textAlign = currentAlign;
+            }
+        }
+        document.getElementById('fontFamily').onchange = updateLastTextStyle;
+        document.getElementById('fontSize').oninput = updateLastTextStyle;
+
+        // Alignment logic
+        let currentAlign = 'center';
+        document.getElementById('alignLeft').onclick = function () {
+            currentAlign = 'left';
+            updateLastTextStyle();
+        };
+        document.getElementById('alignCenter').onclick = function () {
+            currentAlign = 'center';
+            updateLastTextStyle();
+        };
+        document.getElementById('alignRight').onclick = function () {
+            currentAlign = 'right';
+            updateLastTextStyle();
+        };
+        renderSlides();
+
+        // Photo editing controls
+        const brightness = document.getElementById('brightness');
+        const contrast = document.getElementById('contrast');
+        const saturate = document.getElementById('saturate');
+        const rotate = document.getElementById('rotate');
+
+        function updateFilters() {
+            mainPhoto.style.filter = `
+                brightness(${brightness.value}%)
+                contrast(${contrast.value}%)
+                saturate(${saturate.value}%)
+            `;
+            mainPhoto.style.transform = `rotate(${rotate.value}deg)`;
+        }
+
+        function resetFilters() {
+            brightness.value = 100;
+            contrast.value = 100;
+            saturate.value = 100;
+            rotate.value = 0;
+            updateFilters();
+        }
+
+        [brightness, contrast, saturate, rotate].forEach(input => {
+            input.addEventListener('input', updateFilters);
+        });
+
+        // Upload photo
+        document.getElementById('upload').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function (evt) {
+                    images.unshift(evt.target.result);
+                    selectedSlide = 0;
+                    mainPhoto.src = evt.target.result;
+                    resetFilters();
+                    renderSlides();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+</body>
+
+</html>
